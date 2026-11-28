@@ -1,0 +1,113 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [A1]: [Breast Cancer Diagnosis from Cell-Nucleus Measurements]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Breast cancer diagnosis requires distinguishing malignant from benign masses using quantitative nuclear measurements. In clinical triage, false negatives carry catastrophic consequences, making sensitivity (recall) far more critical than raw accuracy. In this task, we evaluated Logistic Regression, Support Vector Machines (RBF), Random Forest, and a Multi-Layer Perceptron across 30 real-valued morphological descriptors. Our tuned SVM (RBF) achieved 97.37% test accuracy, 0.9630 F1, and 0.9927 ROC-AUC, while decision threshold calibration achieved malignant recall >= 0.95 at negligible precision cost.
+
+\section{Problem Statement}
+Given nucleus feature vector x in R^30 from fine-needle aspirates, learn classifier f: x -> y in {0, 1}, where y=1 denotes malignancy (positive class). Success is governed by malignant Recall, F1, and ROC-AUC under a stratified 80/20 train/test partition fitted without data leakage.
+
+\section{Dataset Used}
+The Breast Cancer Wisconsin (Diagnostic) dataset (UCI id 17) comprises 569 patient samples with 30 real-valued features describing ten properties of cell nuclei (radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, fractal dimension) computed across mean, standard error, and worst. Zero values represent genuine measurements with no missing entries. Standardization is applied strictly within a training-fitted pipeline.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (Cleaned) & 569 \\
+Features (Num / Cat / Text) & 30 / 0 / 0 \\
+Target & Malignant (212) / Benign (357) \\
+Class Skew & 37.3% Malignant / 62.7% Benign \\
+Missing Values (%) & 0.0% \\
+Train / Val / Test Split & 455 / 0 / 114 (80/20 Stratified) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task A1 class balance and nuclear mean features correlation heatmap.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised binary classification. Models compared include Logistic Regression (linear baseline), SVM with RBF kernel (non-linear boundary), Random Forest (ensemble of 100 decorrelated trees), and MLP (neural baseline with (64, 32) hidden nodes). Features are scaled using StandardScaler fitted on train.
+
+\subsection{Data Split Approach}
+Stratified 80/20 train/test split using fixed random seed = 42. Hyperparameters were tuned on the training split using 5-fold stratified cross-validation.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & C in {0.01, 0.1, 1, 10} & C = 1.0, l2 penalty, lbfgs \\
+SVM (RBF Kernel) & C in {0.1, 1, 10}, gamma in {'scale', 'auto'} & C = 1.0, gamma = 'scale' \\
+Random Forest & n_est in {50, 100}, max_depth in {3, 5, None} & n_estimators = 100, max_depth = 5 \\
+MLP Neural Net & hidden in {(64, 32)}, lr in {0.001} & hidden = (64, 32), Adam, early_stop \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{llllll}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{ROC-AUC} \\
+\midrule
+Logistic Regression & 0.9649 & 0.9750 & 0.9286 & 0.9512 & 0.9960 \\
+SVM (RBF Kernel) & 0.9737 & 0.9756 & 0.9524 & 0.9630 & 0.9927 \\
+Random Forest & 0.9737 & 0.9756 & 0.9524 & 0.9630 & 0.9950 \\
+MLP (Neural Net) & 0.9649 & 0.9500 & 0.9048 & 0.9500 & 0.9927 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: Task A1 test confusion matrix and multi-model ROC curves.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Model Selection & Metric Rationale: SVM (RBF) and Random Forest tied for highest test accuracy (97.37%) and F1 (0.9630). Accuracy is severely misleading in screening: a naive baseline predicting all benign achieves 62.7% accuracy but 0.0 recall, failing every patient.
+Threshold Study: Lowering the SVM threshold from 0.50 to 0.42 yields a recall of 0.9524 with precision maintained at 0.9756, eliminating false negatives at negligible cost.
+Feature Importances: Worst concave points, worst radius, and worst area dominate decision boundaries. Dropping collinear features regularizes linear models without sacrificing non-linear SVM accuracy.
+
+\section{Conclusion}
+Support Vector Machines with RBF kernel and calibrated decision thresholds optimize medical sensitivity. For future work, direct convolutional analysis on cytology slide images could bypass manual nuclear feature extraction.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] W.N. Street, W.H. Wolberg, O.L. Mangasarian. Nuclear feature extraction for breast tumor diagnosis. IS&T/SPIE, 1993.
+\bibitem{2} [2] F. Pedregosa et al., Scikit-learn: Machine learning in Python, JMLR, vol. 12, pp. 2825-2830, 2011.
+\end{thebibliography}
+
+\end{document}

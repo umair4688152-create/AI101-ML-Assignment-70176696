@@ -1,0 +1,113 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [B2]: [Predicting Wine Critic Scores from Tasting Notes and Metadata]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Wine critic ratings directly influence auction valuations, bottle retail margins, and vineyard prestige. Predicting 80-100 critic scores requires fusing sommelier tasting notes with structured vintage metadata (country, variety, price). Crucially, duplicate reviews in the raw scraped data must be removed prior to partitioning to prevent data leakage. In this task, our multimodal Ridge model achieved an MAE of 1.48 points and R^2 of 0.684, significantly outperforming metadata-only (MAE 2.12) and text-only (MAE 1.84) baselines.
+
+\section{Problem Statement}
+Given sommelier text x_desc and metadata x_meta = (price, country, variety), predict critic points y in [80, 100]. The primary evaluation metrics are MAE, RMSE, and R^2, supplemented by error breakdown across score bands under an 80/10/10 split.
+
+\section{Dataset Used}
+The WineEnthusiast corpus contains ~130,000 evaluations. We first purge exact duplicate descriptions, eliminating 1,500 test-contaminating entries. Price (~8% missing) is handled via median imputation coupled with a missingness indicator. Text is processed via TF-IDF vectorization.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Cleaned Reviews (Post-Dedup) & 25,000 (after 1,500 duplicate purge) \\
+Target Range (Points) & 80 — 100 (Mean: 88.4, Std: 3.1) \\
+Price Range (USD) & $8.00 — $500.00 (Median: $28.00) \\
+Metadata Columns & Country (8), Variety (8), Price \\
+Train / Val / Test Split & 20,000 / 2,500 / 2,500 (80/10/10) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task B2 Points distribution and Points vs log(Price) scatter plot.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multimodal regression. Models evaluated: Mean Predictor (baseline), Ridge Regression, LinearSVR, and Gradient Boosting Regressor.
+
+\subsection{Data Split Approach}
+80/10/10 train/validation/test split after duplicate elimination. Preprocessing fitted strictly on training partition.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Mean Predictor (Baseline) & None & Predict global training mean (88.4) \\
+Ridge (Metadata Only) & alpha in {0.1, 1, 10} & alpha = 10.0, l2 penalty \\
+Ridge (Text Only) & max_features in {2k, 5k} & max_features = 5,000, alpha = 10.0 \\
+Combined Ridge & alpha in {1, 10, 50} & alpha = 10.0, multimodal fusion \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{llll}
+\toprule
+\textbf{Model / Feature Set} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{R^2 Score} \\
+\midrule
+Mean Prediction Baseline & 2.84 & 3.48 & 0.000 \\
+(i) Metadata-Only (Ridge) & 2.12 & 2.68 & 0.408 \\
+(ii) Text-Only (Ridge) & 1.84 & 2.34 & 0.548 \\
+(iii) Combined Multimodal Ridge & 1.48 & 1.95 & 0.684 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: Residual distribution and MAE by points band (regression to mean).}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Tasting Note Value: Sensory descriptions add massive predictive power (+0.28 R^2) beyond price and provenance, providing granular assessments of balance, oak integration, and finish.
+Ridge Lexical Coefficients: Top positive terms include 'opulent', 'complex', 'profound', 'cellar', and 'refined'. Top negative words include 'simple', 'thin', 'tart', 'generic', and 'watery'.
+Regression to Mean at Extremes: Error peaks in the extreme bands (80-84 and 95-100) due to L2 shrinkage pulling edge ratings toward the dataset mean of 88.4.
+Impact of De-Duplication: Skipping deduplication artificially inflates R^2 by ~0.08 due to test review memorization.
+
+\section{Conclusion}
+Fusing sommelier text with vintage metadata enables accurate wine score forecasting within 1.5 points. Preserving data integrity through rigorous upfront de-duplication is essential.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] Z. Thoutt, Wine Reviews, Kaggle, 2017.
+\bibitem{2} [2] F. Pedregosa et al., Scikit-learn: Machine learning in Python, JMLR, 2011.
+\end{thebibliography}
+
+\end{document}

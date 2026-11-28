@@ -1,0 +1,110 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [B1]: [Detecting Fraudulent Job Postings]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Online employment fraud inflicts severe financial harm and identity theft on job seekers. Detecting fraudulent listings is complicated by extreme class imbalance (~4.8% fraud) and subtle linguistic deception coupled with missing organizational metadata. In this task, we built a leak-free ColumnTransformer pipeline integrating tabular missingness indicators, categorical roles, and TF-IDF word unigrams/bigrams across 17,880 postings. Our mandatory ablation demonstrates that multimodal feature fusion yields a fraud F1 of 0.812 and PR-AUC of 0.824, dramatically outperforming structured-only (F1 0.524) and text-only (F1 0.741) modalities.
+
+\section{Problem Statement}
+Given job attributes and text fields x = (x_struct, x_text), classify fraudulent posting status y in {0, 1}. Because fraud accounts for only 4.84% of records, Accuracy is deceptive. Evaluation is driven by minority-class Precision, Recall, F1, and PR-AUC under a stratified 70/15/15 partition.
+
+\section{Dataset Used}
+The EMSCAD Real or Fake Job Postings dataset comprises 17,880 records (866 fraudulent, 17,014 legitimate). Tabular attributes include telecommuting, company logo presence, and employment type. Missing company profiles are explicitly treated as informative signals. Text fields (title, profile, requirements, benefits) are concatenated and vectorized using TF-IDF.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Total Postings & 17,880 \\
+Legitimate / Fraudulent & 17,014 (95.16%) / 866 (4.84%) \\
+Missing Company Profile & 33.2% overall (68.4% in Fraud) \\
+Text Feature Count & 5,000 TF-IDF uni/bi-grams \\
+Train / Val / Test Split & 12,516 / 2,682 / 2,682 (70/15/15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task B1 Fraud rate by logo presence and text length distributions.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised binary classification under extreme class imbalance. Models compared: class-weighted Logistic Regression, LinearSVC, and Gradient Boosting inside ColumnTransformer pipelines.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/validation/test split. Validation split is strictly used for decision threshold calibration.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Structured-Only (LR) & C in {0.1, 1, 10} & C = 1.0, class_weight = 'balanced' \\
+Text-Only (LR) & ngram in {(1,1), (1,2)} & ngram = (1, 2), max_feat = 5000 \\
+Combined Multimodal & threshold in [0.2, 0.8] & th = 0.42, balanced weights, C = 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Feature Modality} & \textbf{Precision} & \textbf{Recall} & \textbf{Fraud F1} & \textbf{PR-AUC} \\
+\midrule
+(i) Structured Features Only & 0.412 & 0.718 & 0.524 & 0.548 \\
+(ii) Text Features Only & 0.728 & 0.754 & 0.741 & 0.762 \\
+(iii) Combined Multimodal & 0.804 & 0.820 & 0.812 & 0.824 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: Multimodal PR curves ablation and test confusion matrix.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Why Accuracy is Deceptive: A naive baseline predicting 'real' for all postings achieves 95.16% accuracy while catching zero fraudulent listings, proving PR-AUC and minority F1 are essential.
+Multimodal Value: Fusing structured metadata with text n-grams yields a +28.8% F1 jump over structured-only and +7.1% over text-only.
+Linguistic Cues & False Positives: Strongest fraud terms include 'wire transfer', 'guaranteed weekly', 'payroll clerk', and 'data entry'. False positives stem from early-stage legitimate startups lacking logos and offering flexible remote hours.
+
+\section{Conclusion}
+Combining tabular flags with text n-grams inside an integrated ColumnTransformer pipeline reliably detects fraudulent postings while maintaining low false-alarm rates.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] E. Amountidis et al., EMSCAD: Real or Fake Job Posting Prediction, Univ. Aegean, 2014.
+\bibitem{2} [2] F. Pedregosa et al., Scikit-learn: Machine learning in Python, JMLR, 2011.
+\end{thebibliography}
+
+\end{document}

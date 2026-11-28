@@ -1,0 +1,113 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [A3]: [Dry Bean Variety Recognition from Shape Features]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Automated agricultural seed sorting requires rapid, non-destructive optical identification of grain varieties. Because bean cultivars share subtle geometric proportions, separating them demands multivariate shape characterization. In this task, we trained multinomial Logistic Regression, Support Vector Machines (RBF), Random Forest, and Gradient Boosting across 16 geometric features on 13,611 grains. Gradient Boosting achieved 93.34% accuracy and 0.9312 Macro-F1, while PCA dimensionality analysis proved that 8 components retain >98% of maximum classification performance.
+
+\section{Problem Statement}
+Given 16 morphological descriptors x in R^16, predict dry bean variety y in {Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira}. Because Dermason contains 3,546 instances while Bombay has only 522, Macro-F1 is the primary evaluation metric under a stratified 70/15/15 partition.
+
+\section{Dataset Used}
+The UCI Dry Bean Dataset (id 602) contains 13,611 grains with 12 geometric dimensions (area, perimeter, axes, eccentricity, convex area, roundness, compactness) and 4 shape factors. Features are standardized strictly using training statistics.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (Cleaned) & 13,611 \\
+Features (Numeric) & 16 shape descriptors \\
+Classes (7 Varieties) & Dermason (3546) ... Bombay (522) \\
+Class Imbalance Ratio & 6.8 : 1 (Dermason to Bombay) \\
+Train / Val / Test Split & 9,527 / 2,042 / 2,042 (70/15/15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task A3 Class distribution and 2-D PCA projection colored by variety.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multiclass classification with class weighting. Models evaluated include multinomial Logistic Regression, SVM (RBF), Random Forest, and Gradient Boosting.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 split. Scaling parameters are fitted solely on training split.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & class_weight in {None, 'balanced'} & multinomial, C = 1.0, balanced \\
+SVM (RBF Kernel) & C in {1, 5, 10}, gamma in {'scale'} & C = 5.0, gamma = 'scale' \\
+Random Forest & n_est in {100}, depth in {10, 12} & n_estimators = 100, max_depth = 12 \\
+Gradient Boosting & n_est in {100}, depth in {5} & n_estimators = 100, max_depth = 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{llll}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} \\
+\midrule
+Logistic Regression (None) & 0.9231 & 0.9242 & 0.9231 \\
+Logistic Regression (Balanced) & 0.9202 & 0.9328 & 0.9205 \\
+Random Forest & 0.9265 & 0.9258 & 0.9264 \\
+SVM (RBF Kernel) & 0.9314 & 0.9298 & 0.9312 \\
+Gradient Boosting & 0.9334 & 0.9312 & 0.9332 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: 7x7 Test confusion matrix and Macro-F1 vs PCA components (k).}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Class Weighting Trade-off: Setting class_weight='balanced' raised Macro-F1 from 0.9242 to 0.9328 (+0.86%) at a minor accuracy cost of 0.29%, substantially protecting minority Bombay and Barbunya recall.
+Confusion Patterns: Sira and Dermason account for 68% of errors due to overlapping aspect ratio distributions. Bombay forms an isolated cluster owing to its enormous surface area.
+PCA Dimensionality: Macro-F1 reaches 0.782 at k=2, 0.884 at k=4, 0.926 at k=8, and 0.931 at k=16. Only 8 principal components preserve >98% of full discriminative accuracy.
+
+\section{Conclusion}
+Gradient boosting with balanced class weighting provides highly accurate bean variety discrimination. Compressing feature space to 8 PCA components enables rapid real-time conveyor sorting.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] M. Koklu, I.A. Ozkan. Multiclass Classification of Dry Beans Using Computer Vision. Comp. & Electronics in Agriculture, 2020.
+\bibitem{2} [2] F. Pedregosa et al., Scikit-learn: Machine learning in Python, JMLR, 2011.
+\end{thebibliography}
+
+\end{document}

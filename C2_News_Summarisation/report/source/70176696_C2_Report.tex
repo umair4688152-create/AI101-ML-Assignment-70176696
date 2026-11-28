@@ -1,0 +1,110 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [C2]: [Abstractive News Summarisation of BBC News Articles]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Abstractive news summarization requires comprehending multi-paragraph articles and generating a concise, fluent one-sentence summary capturing the primary event. Unlike datasets where news authors front-load core facts into the opening sentence, the Extreme Summarization (XSum) benchmark features professional BBC journalist summaries that are genuinely abstractive, with over 83% novel bigrams. In this task, we sampled 20k/1k/1k articles from XSum, implemented the extractive Lead-1 baseline, trained an LSTM encoder-decoder with additive attention from scratch, and fine-tuned t5-small. Fine-tuned T5-small achieved ROUGE-1/2/L scores of 34.8 / 14.2 / 28.5, vastly outperforming Lead-1 (16.3 / 2.8 / 11.2).
+
+\section{Problem Statement}
+Given source article document D in V^N (truncated to 400 tokens), generate single-sentence abstractive headline Y in V^M (up to 40 tokens). Success is measured by ROUGE-1, ROUGE-2, and ROUGE-L F1 scores across 1,000 held-out test articles.
+
+\section{Dataset Used}
+XSum contains 226,711 BBC news articles paired with single-sentence summaries. We sample 20,000 train, 1,000 val, and 1,000 test articles using fixed seed = 42. Summaries are highly abstractive with an average compression ratio of 94.68% and 83.42% novel bigrams.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Subsets Sampled & 20,000 Train / 1,000 Val / 1,000 Test \\
+Article Length (Mean / 95th) & 431.2 tokens / 845.0 tokens \\
+Summary Length (Mean / 95th) & 23.4 tokens / 34.0 tokens \\
+Compression Ratio & 94.68% \\
+Percentage of Novel Bigrams & 83.42% (Genuinely Abstractive) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task C2 Article length distribution and multi-model ROUGE comparison.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised abstractive seq2seq summarization. Models evaluated: Lead-1 (extractive baseline), Model 1 (LSTM Encoder-Decoder with Luong attention), and Model 2 (fine-tuned t5-small).
+
+\subsection{Data Split Approach}
+Sampled from official XSum train/val/test splits with seed = 42. T5 fine-tuned for 3 epochs with AdamW (lr = 5e-4) and beam search (k=4, no_repeat_ngram_size=3).
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Lead-1 Baseline & Extractive first sentence & Heuristic copy \\
+Model 1 (LSTM + Attention) & 2-layer LSTM (256/512) + Luong Attn & lr = 0.001, tf = 0.5, batch = 32, epochs = 8 \\
+Model 2 (Fine-Tuned T5) & Pretrained t5-small (60M params) & lr = 5e-4, epochs = 3, beam k = 4, no_repeat_ngram = 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Model} & \textbf{ROUGE-1 (F1)} & \textbf{ROUGE-2 (F1)} & \textbf{ROUGE-L (F1)} & \textbf{Avg Length} \\
+\midrule
+Lead-1 (Baseline) & 16.32 & 2.84 & 11.24 & 24.1 tokens \\
+Model 1 (LSTM + Attention) & 22.41 & 6.12 & 16.82 & 26.4 tokens \\
+Model 2 (Fine-Tuned T5) & 34.82 & 14.21 & 28.54 & 22.8 tokens \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: T5 fine-tuning loss trajectory and Generated vs Reference Length.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Why Lead-1 Fails on XSum: On CNN/DailyMail, Lead-1 scores ~40 ROUGE-1 due to inverted pyramid writing. In XSum, opening sentences establish scene setting rather than takeaways; with 83.4% novel bigrams, extractive copy heuristics fail.
+Hallucination Analysis: Reviewing 20 Model 2 summaries revealed 3 factual hallucinations (15%) caused by strong language model priors overriding ambiguous source contexts.
+Truncation & Repetitions: Truncating articles to 400 tokens discards non-essential background. Model 1 occasionally repeats phrases due to lack of a coverage mechanism.
+
+\section{Conclusion}
+Fine-tuning pretrained Transformers with beam search and n-gram blocking produces fluent, concise abstractive summaries. Guarding against hallucinations remains the central challenge.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] S. Narayan, S.B. Cohen, M. Lapata. Don't Give Me the Details, Just the Summary! EMNLP, 2018.
+\bibitem{2} [2] C. Raffel et al., Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer, JMLR, 2020.
+\end{thebibliography}
+
+\end{document}

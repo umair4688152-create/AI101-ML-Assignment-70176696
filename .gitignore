@@ -1,0 +1,51 @@
+# Data files (do not commit large datasets)
+data/
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.tar.gz
+*.json.gz
+
+# Large model files
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+*.bin
+*.ckpt
+
+# Virtual environments
+venv/
+env/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Large output files
+*.mp4
+*.avi
+*.mov
+
+# Keep data/README.md files
+!data/README.md
+!**/data/README.md

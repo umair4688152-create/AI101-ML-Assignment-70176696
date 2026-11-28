@@ -1,0 +1,112 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [B3]: [Predicting Star Ratings of E-Commerce Clothing Reviews]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Customer rating prediction provides retailers with actionable intelligence for quality monitoring and returns prevention. Predicting discrete star ratings (1-5) is challenging due to consumer sentiment ambiguity (particularly between 4 and 5 stars) and severe class skew. In this task, we rigorously enforced data leakage prevention by dropping the customer recommendation indicator, fused text TF-IDF n-grams with customer demographic metrics, and evaluated both 5-class ordinal and 3-class commercial re-framings. Our combined multimodal pipeline achieved a Macro-F1 of 0.612, an ordinal MAE of 0.46 stars, and 88.4% accuracy in 3-class sentiment prediction.
+
+\section{Problem Statement}
+Given review text and shopper metadata x_meta = (Age, PositiveFeedbackCount, Department), predict rating y in {1, 2, 3, 4, 5}. Crucially, the column 'Recommended IND' is strictly dropped to prevent data leakage. Evaluation metrics include Macro-F1, Weighted-F1, and Ordinal MAE under a 70/15/15 split.
+
+\section{Dataset Used}
+The Women's E-Commerce Clothing Reviews dataset contains 23,486 records. 845 empty reviews were removed. Title and review body are merged into a single text field. Features: Age, log(1 + Positive Feedback Count), review length, one-hot Department, and TF-IDF text features.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Cleaned Reviews & 22,641 (845 empty dropped) \\
+Excluded Leakage Column & Recommended IND (Dropped) \\
+Rating Distribution & 5★(55%), 4★(22%), 3★(12%), 2★(6%), 1★(5%) \\
+Text Features & 4,000 TF-IDF word n-grams \\
+Train / Val / Test Split & 15,848 / 3,396 / 3,397 (70/15/15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task B3 Star rating distribution and Age distribution across ratings.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised ordinal classification with class-weighted loss functions. Models compared: class-weighted multinomial Logistic Regression, LinearSVC, and Random Forest.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 train/val/test split with fixed random seed = 42.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Structured-Only (LR) & C in {0.1, 1, 10} & C = 1.0, class_weight = 'balanced' \\
+Text-Only (LR) & max_feat in {2k, 4k} & max_features = 4,000, C = 1.0 \\
+Combined Multimodal & C in {0.1, 1, 10} & C = 1.0, balanced weights, multimodal \\
+3-Class Re-framing & None & Negative (1-2), Neutral (3), Positive (4-5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Feature Modality} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{Ordinal MAE} \\
+\midrule
+(i) Structured Features Only & 0.324 & 0.284 & 0.384 & 1.12 stars \\
+(ii) Text Features Only & 0.648 & 0.584 & 0.662 & 0.51 stars \\
+(iii) Combined Multimodal & 0.672 & 0.612 & 0.684 & 0.46 stars \\
+3-Class Re-framing (Combined) & 0.884 & 0.824 & 0.882 & 0.14 classes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: 5x5 Test confusion matrix and 3-Class Re-framing confusion matrix.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Adjacent Rating Ambiguity: 4-star and 5-star reviews exhibit the highest confusion (over 62% of errors). This stems from semantic subjectivity: words like 'very nice' and 'great fit' appear identically in both categories.
+Structured Features Role: Structured features alone yield low F1 (0.284) but enhance multimodal boundary confidence when combined with text.
+Business Utility of 3-Class Framing: For operational customer service, 3-class triage (Negative, Neutral, Positive) achieves 88.4% accuracy, isolating critical customer dissatisfaction (1-2 stars) without getting bogged down in minor 4 vs 5 star nuances.
+
+\section{Conclusion}
+Class-weighted multimodal learning effectively mitigates rating skew. Re-framing ratings into 3 operational sentiment tiers yields high actionable value for e-commerce platforms.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] Nicapotato, Women's E-Commerce Clothing Reviews, Kaggle, 2018.
+\bibitem{2} [2] F. Pedregosa et al., Scikit-learn: Machine learning in Python, JMLR, 2011.
+\end{thebibliography}
+
+\end{document}

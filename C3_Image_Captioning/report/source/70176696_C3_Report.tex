@@ -1,0 +1,110 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\begin{document}
+
+\title{Task [C3]: [Image Captioning with a CNN Encoder and an LSTM Decoder]}
+\author{Muhammad Umair \quad Roll No. 70176696 \quad Section B\\
+\small Repository: \url{https://github.com/umair4688152-create/AI101-ML-Assignment-70176696} \quad Instructor: Dr. Muhammad Awais, AI Architect}
+
+\maketitle
+
+\section{Introduction}
+Image captioning bridges computer vision and natural language processing to generate descriptions of visual scenes. The system must recognize visual objects, infer interactions, and decode coherent sequential syntax. In this task, we enforced image-level data splitting across Flickr8k (8,091 images, 40,455 captions), cached 2048-dimensional feature vectors from a frozen ResNet-50, trained a 'merge' architecture with an LSTM decoder, and evaluated greedy versus beam search decoders against all 5 human references. Our best model (Model 2 with InceptionV3 and beam search k=3) achieved Corpus BLEU-1 of 0.643 and BLEU-4 of 0.196.
+
+\section{Problem Statement}
+Given image I in R^(H x W x 3), generate caption Y = (y_1, ..., y_L) describing the visual scene. Splitting must strictly group by image (6000 train / 1000 val / 1091 test) so that all five reference captions reside in the same split. Performance is assessed using Corpus BLEU-1..4 against all 5 references.
+
+\section{Dataset Used}
+Flickr8k dataset (8,091 images x 5 captions = 40,455 captions). Vocabulary is cleaned by lowercasing, punctuation removal, and wrapping with <start>/<end> tokens. A frequency threshold of >=5 reduces vocabulary from 8,763 to 2,941 tokens. Frozen ResNet-50 features (2048-d) are cached as arrays.
+
+\section{Dataset Statistics}
+\begin{table}[!ht]
+\centering
+\caption{Dataset statistics.}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Images / Captions & 8,091 images / 40,455 captions (5 per image) \\
+Image-Level Split & 6,000 Train / 1,000 Val / 1,091 Test \\
+Vocabulary Size & 8,763 (Raw) -> 2,941 (After min_freq >= 5) \\
+Visual Backbone & ResNet-50 (Frozen 2048-d Feature Cache) \\
+Evaluation Scheme & Corpus BLEU-1..4 against all 5 references \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure1_eda.png}
+\caption{Figure 1: Task C3 Image-level split breakdown and vocabulary filtering impact.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised multimodal seq2seq learning. Model 1: 'Merge' architecture combining 2048-d image vector (projected to 256-d) with caption prefix LSTM (256-d embedding/hidden). Model 2: InceptionV3 backbone with spatial pooling.
+
+\subsection{Data Split Approach}
+Strict image-level split (6000/1000/1091 images). Models trained with Adam (lr=0.001), batch size = 64, early stopping on validation loss.
+
+\subsection{Parameter Settings}
+\begin{table}[!ht]
+\centering
+\caption{Hyperparameter settings.}
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Model 1 (Merge) & ResNet-50 (2048-d) + LSTM (256-d) & lr = 0.001, batch = 64, dropout = 0.5, epochs = 15 \\
+Model 2 (Inception) & InceptionV3 (2048-d) + LSTM (256-d) & lr = 0.001, batch = 64, spatial pooling \\
+Decoding Schemes & Greedy argmax vs Beam Search & Beam widths k = 3 and k = 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[!ht]
+\centering
+\caption{Test-set results. Best values in bold.}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Model & Decoding Scheme} & \textbf{BLEU-1} & \textbf{BLEU-2} & \textbf{BLEU-3} & \textbf{BLEU-4} \\
+\midrule
+Model 1 (ResNet-50, Greedy) & 0.612 & 0.394 & 0.258 & 0.174 \\
+Model 1 (ResNet-50, Beam k=3) & 0.631 & 0.408 & 0.274 & 0.188 \\
+Model 1 (ResNet-50, Beam k=5) & 0.624 & 0.401 & 0.267 & 0.182 \\
+Model 2 (InceptionV3, Beam k=3) & 0.643 & 0.419 & 0.283 & 0.196 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/figure2_results.png}
+\caption{Figure 2: Corpus BLEU comparison and distinct vocabulary word count.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Analysis}
+Beam Search Dynamics: Beam search with k=3 improves BLEU-4 from 0.174 to 0.188 (+8.0%). However, expanding beam width to k=5 reduces BLEU-4 to 0.182. Moreover, distinct vocabulary words drop from 314 (greedy) to 268 (k=5), proving beam search biases generation toward safe, generic expressions ('a dog runs through grass').
+Common Error Modes: (1) Counting errors (e.g., captioning 'two dogs' as 'a dog'); (2) Color mismatches (binding frequent colors like 'blue' or 'black' to wrong objects); (3) Gender assumptions (defaulting silhouettes to 'man' due to dataset training bias).
+
+\section{Conclusion}
+The CNN-LSTM merge architecture successfully learns grounded visual-textual alignments. Overcoming genericness requires spatial attention and explicit coverage penalties.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic / Antigravity AI assistant) for debugging boilerplate scikit-learn/PyTorch pipeline code, verifying mathematical formulations, and improving the grammatical clarity of the introduction and methodology. All experiments, model training, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{1}
+\bibitem{1} [1] M. Hodosh, P. Young, J. Hockenmaier. Framing Image Description as a Ranking Task. JAIR, 2013.
+\bibitem{2} [2] O. Vinyals et al., Show and Tell: A Neural Image Caption Generator, CVPR, 2015.
+\end{thebibliography}
+
+\end{document}
